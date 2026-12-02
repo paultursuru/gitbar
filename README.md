@@ -14,14 +14,15 @@ GitBar is an [xbar plugin](https://github.com/matryer/xbar-plugins) that will ke
 - Repository name (link with a status icon for the default branch)
 - Status checks (each check’s description, direct link, and relative time)
   - On my setup, I get the CI and Deployment status checks (TODO : Should become configurable)
-- Pull requests grouped:
+- Pull requests grouped (the 30 most recently updated open PRs of the repository, most recent first):
   - Review requested (👀)
   - Already reviewed (👍) (or no reviews needed)
   - Your open PRs (🤓)
-- Branches without an open PR :
+- Branches without an open PR (the branches you pushed most recently, up to 30, most recent first):
   - Number of branches (🌳)
   - List of branches (🔗) with a link to "compare and open PR" page
   - Not displayed if there are no branches without an open PR
+  - The list is cached for 5 minutes (see [Performance](#performance)), so a branch you just pushed can take a few minutes to show up
 - Open in terminal (💻) 
   - Link to the local path of the repository (if configured)
 - For each PR:
@@ -67,6 +68,8 @@ gitbar.2h.rb
 ```
 Whenever you need to make changes to the config file, update the `settings.json` file and re-run `./copy_to_plugins.sh`
 
+To update GitBar, `git pull` the `main` branch and re-run `./copy_to_plugins.sh` from the root of the repository. Your `settings.json` is never overwritten.
+
 ## What about Linux ?
 Here is a version made by [vrehm](https://github.com/vrehm) using Argos : [https://github.com/vrehm/argos-gitbar](https://github.com/vrehm/argos-gitbar)
 
@@ -81,13 +84,18 @@ Offline mode
 ## Performance
 Great news if you track several repositories: GitBar fetches all of them **in parallel**. Every repository's data is gathered concurrently rather than one after another, so the total refresh time is roughly that of the single slowest repo instead of the sum of all of them.
 
-In practice, a setup with 5 repositories (one of them very busy) went from **~45s down to ~7s** per refresh. Adding a repo to your `settings.json` now adds very little to the overall refresh time.
+Inside each repository, the pull requests, the status checks of the default branch and your branches are also fetched concurrently.
+
+Your branches without a PR rarely change but cost extra API calls, so they are cached for 5 minutes in `gitbar_app/config/branches_cache.json` (pull requests and statuses are always fresh). Delete this file to force a refresh of the branches.
+
+In practice, a setup with 5 repositories (one of them very busy) went from **~45s down to ~7s** per refresh with parallel fetching. With the per-repository parallelism and the branches cache, a setup with 6 repositories went from **~12s down to ~2-3s**. Adding a repo to your `settings.json` now adds very little to the overall refresh time.
 
 ## Troubleshooting
 If you are having issues with the plugin, please check the following:
 - Make sure you are connected to the internet
 - Make sure you are logged in to your GitHub account with `gh auth login`
 - Make sure you have the `gh` CLI installed and configured
+- If your branches look out of date, delete `gitbar_app/config/branches_cache.json` (it is cached for 5 minutes)
 
 If you are still having issues, please open an issue on the [GitHub repository](https://github.com/paultursuru/gitbar/issues).
 
