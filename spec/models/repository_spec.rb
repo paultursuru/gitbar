@@ -11,6 +11,8 @@ RSpec.describe Repository do
       allow(fake_service).to receive(:fetch_pull_requests).and_return([])
       allow(fake_service).to receive(:fetch_status).and_return({ 'state' => 'success', 'statuses' => [] })
       allow(fake_service).to receive(:fetch_check_runs).and_return({ 'check_runs' => [] })
+      allow(fake_service).to receive(:fetch_branches_not_open_prs).and_return(%w[my-branch])
+      allow(BranchesCache).to receive(:fetch).and_yield
       allow(GhService).to receive(:new).and_return(fake_service)
     end
 
@@ -23,6 +25,7 @@ RSpec.describe Repository do
       expect(repository.url).to eq("https://github.com/#{repository_data['name']}")
       expect(repository.status).to eq('success')
       expect(repository.status_details).to eq([])
+      expect(repository.my_branches).to eq(%w[my-branch])
     end
   end
 
@@ -40,6 +43,8 @@ RSpec.describe Repository do
       # Mirrors meridian: combined status is empty because Actions are invisible to it.
       allow(fake_service).to receive(:fetch_status).and_return({ 'state' => 'pending', 'statuses' => [] })
       allow(fake_service).to receive(:fetch_check_runs).and_return(check_runs)
+      allow(fake_service).to receive(:fetch_branches_not_open_prs).and_return(%w[my-branch])
+      allow(BranchesCache).to receive(:fetch).and_yield
       allow(GhService).to receive(:new).and_return(fake_service)
     end
 
