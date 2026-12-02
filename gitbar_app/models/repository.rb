@@ -1,6 +1,7 @@
 require_relative 'pull_request'
 require_relative 'review_request'
 require_relative '../services/gh_service'
+require_relative '../services/branches_cache'
 require_relative '../services/status_checks'
 
 # Repository
@@ -14,12 +15,20 @@ class Repository
     @default_branch = repository_data['default_branch']
     @local_path = repository_data['local_path']
     @pull_requests = []
-    @url = nil
-    add_pull_requests
     @url = "https://github.com/#{@name}"
     @status = nil
     @status_details = nil
-    current_status
+    load_in_parallel
+  end
+
+  # PRs, default-branch status and my branches don't depend on each other:
+  # fetch them concurrently instead of one after the other.
+  def load_in_parallel
+    branches = Thread.new { fetch_my_branches }
+    status = Thread.new { current_status }
+    add_pull_requests
+    status.join
+    @my_branches = branches.value
   end
 
   def add_pull_requests
@@ -43,7 +52,14 @@ class Repository
   end
 
   def my_branches
-    @my_branches ||= GhService.new(repo_name: @name).fetch_branches_not_open_prs
+    @my_branches ||= fetch_my_branches
+  end
+
+  # Cached for a few minutes. A failure here must not break the whole menu.
+  def fetch_my_branches
+    BranchesCache.fetch(repo_name: @name) { GhService.new(repo_name: @name).fetch_branches_not_open_prs }
+  rescue StandardError
+    []
   end
 
   def review_requested?(review_requests)
@@ -52,8 +68,9 @@ class Repository
 
   def current_status
     service = GhService.new(repo_name: @name)
+    check_runs_thread = Thread.new { service.fetch_check_runs(branch: @default_branch) }
     combined = service.fetch_status(branch: @default_branch)
-    check_runs = service.fetch_check_runs(branch: @default_branch)
+    check_runs = check_runs_thread.value
 
     commit_statuses = combined['statuses'] || []
     check_details = StatusChecks.normalize_check_runs(check_runs['check_runs'] || [])
