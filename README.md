@@ -42,10 +42,11 @@ GitBar is an xbar plugin installed with [Homebrew](https://brew.sh). It needs [x
 
 ```
 brew install --cask xbar
-brew tap paultursuru/gitbar
-brew install gitbar     # also installs gh and ruby
+brew install paultursuru/gitbar/gitbar     # also installs gh and ruby
 gh auth login           # if you are not logged in to GitHub yet
 ```
+
+Use the full name `paultursuru/gitbar/gitbar`: Homebrew ignores formulae from third-party taps until you trust them, and installing by full name trusts this one.
 
 Then let GitBar set itself up and tell it which repositories to follow:
 ```
@@ -94,8 +95,7 @@ You can edit it by hand or with the commands above. The refresh rate accepts a n
 ## Coming from the old install (`copy_to_plugins.sh`)
 GitBar used to be installed by cloning the repository and running `copy_to_plugins.sh`. That script is gone. Switch to Homebrew:
 ```
-brew tap paultursuru/gitbar
-brew install gitbar
+brew install paultursuru/gitbar/gitbar
 gitbar install     # imports your old settings and removes the old plugin
 gitbar doctor
 ```
