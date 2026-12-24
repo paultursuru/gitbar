@@ -1,13 +1,13 @@
 # frozen_string_literal: true
 
 require_relative '../spec_helper'
-require_relative '../../gitbar_app/services/branches_cache'
+require_relative '../../lib/gitbar/services/branches_cache'
 require 'tmpdir'
 
 RSpec.describe BranchesCache do
-  let(:path) { File.join(Dir.mktmpdir, 'branches_cache.json') }
+  let(:path) { Gitbar::Paths.branches_cache }
 
-  before { stub_const('BranchesCache::PATH', path) }
+  before { Gitbar::Paths.ensure_home! }
 
   it 'computes branches on a miss and serves them from cache afterwards' do
     calls = 0

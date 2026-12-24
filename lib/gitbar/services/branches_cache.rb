@@ -1,13 +1,14 @@
 # frozen_string_literal: true
 
 require 'json'
+require_relative '../paths'
+require_relative '../atomic_file'
 
 # BranchesCache
 # Branches without a PR change rarely but cost two `gh` calls per repository,
 # so their list is cached on disk for a few minutes. Safe to use from several threads.
 class BranchesCache
   TTL = 300 # seconds
-  PATH = File.join(__dir__, '..', 'config', 'branches_cache.json')
   MUTEX = Mutex.new
 
   # Returns the cached branches of `repo_name` if fresh, otherwise yields to compute them.
@@ -21,15 +22,12 @@ class BranchesCache
   end
 
   def self.read
-    JSON.parse(File.read(PATH))
+    JSON.parse(File.read(Gitbar::Paths.branches_cache))
   rescue Errno::ENOENT, JSON::ParserError
     {}
   end
 
-  # Atomic write so a concurrent plugin run never reads a half-written file.
   def self.write(data)
-    tmp = "#{PATH}.#{Process.pid}.tmp"
-    File.write(tmp, data.to_json)
-    File.rename(tmp, PATH)
+    Gitbar::AtomicFile.write(Gitbar::Paths.branches_cache, data.to_json)
   end
 end

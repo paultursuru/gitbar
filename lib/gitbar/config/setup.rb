@@ -1,5 +1,11 @@
 # frozen_string_literal: true
 
+require 'json'
+require 'socket'
+require_relative '../paths'
+require_relative '../settings'
+require_relative '../atomic_file'
+
 # This class is responsible for managing the initial setup and configuration
 # of the Gitbar application. It handles loading settings, ensuring necessary
 # configurations are present, and preparing the application environment.
@@ -29,27 +35,28 @@ class Setup
     whoami.strip
   end
 
+  # Returns the settings as a Hash ('repositories' is empty when nothing is configured yet).
   def self.load_settings
-    # Loading repositories list
-    settings_path = File.join(__dir__, 'settings.json')
-    JSON.parse(File.read(settings_path))
+    Gitbar::Settings.load.to_h
   end
 
   def self.load_full_view_array
     # Loading the last persisted view in case the connection is lost.
-    full_view_path = File.join(__dir__, 'view.json')
-    File.write(full_view_path, []) unless File.exist?(full_view_path)
-    JSON.parse(File.read(full_view_path))
+    path = Gitbar::Paths.view
+    Gitbar::AtomicFile.write(path, '[]') unless File.exist?(path)
+    JSON.parse(File.read(path))
+  rescue JSON::ParserError
+    []
   end
 
+  # A plain TCP connection to github.com: no external program needed (`ping` lives in
+  # /sbin, which is not in the minimal PATH xbar gives to plugins) and a timeout, so an
+  # offline laptop doesn't make the menu hang.
   def self.check_connection
-    # Checking connection - sending only one packet
-    ping_to_gh = `ping -c 1 github.com`
-    if ping_to_gh.empty? # No connection
-      puts '⚠️ No connection to GitHub' # Will be displayed as plugin header
-      false
-    else # If it is not empty, then the connection is successfull
-      true
-    end
+    Socket.tcp('github.com', 443, connect_timeout: 3, &:close)
+    true
+  rescue SystemCallError, SocketError, IOError
+    puts '⚠️ No connection to GitHub' # Will be displayed as plugin header
+    false
   end
 end

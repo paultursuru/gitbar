@@ -1,6 +1,8 @@
 # frozen_string_literal: true
 
 require_relative 'models/repository'
+require_relative 'paths'
+require_relative 'atomic_file'
 
 # Controller
 # Service controller to construct `Repository` objects from provided data.
@@ -21,7 +23,6 @@ class Controller
 
   # Storing the whole created view inside view.json, in case connection is lost
   def persist_view(view:)
-    path = File.join(__dir__, 'config', 'view.json')
-    File.write(path, view.full_view_array.to_json)
+    Gitbar::AtomicFile.write(Gitbar::Paths.view, view.full_view_array.to_json)
   end
 end

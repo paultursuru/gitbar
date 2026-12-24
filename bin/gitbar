@@ -1,0 +1,12 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+# xbar runs plugins with a minimal PATH, which can pick the old Ruby shipped with macOS.
+if Gem::Version.new(RUBY_VERSION) < Gem::Version.new('3.1')
+  warn "gitbar needs Ruby 3.1 or newer (found #{RUBY_VERSION} at #{RbConfig.ruby}). Install it with: brew install gitbar"
+  exit 1
+end
+
+require_relative '../lib/gitbar/cli'
+
+exit Gitbar::CLI.start(ARGV)
