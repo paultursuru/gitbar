@@ -40,6 +40,13 @@ RSpec.describe Gitbar::Commands::Repo do
       expect(read_settings['repositories'].first).to include('default_branch' => 'main', 'local_path' => '~/code/name')
     end
 
+    it 'saves a relative --path as an absolute one' do
+      _code, out, = run_cli('repo', 'add', 'owner/name', '--path', '.')
+      expected = Dir.pwd.sub(/\A#{Regexp.escape(Dir.home)}(?=\/|\z)/, '~')
+      expect(read_settings['repositories'].first['local_path']).to eq(expected)
+      expect(out).to include("at #{expected}")
+    end
+
     it 'detects the local path from the current checkout' do
       allow(Gitbar::Shell).to receive(:capture).with('git', 'remote', 'get-url', 'origin').and_return(gh_result(stdout: "git@github.com:Owner/Name.git\n"))
       allow(Gitbar::Shell).to receive(:capture).with('git', 'rev-parse', '--show-toplevel').and_return(gh_result(stdout: "#{Dir.home}/code/name\n"))
@@ -97,6 +104,12 @@ RSpec.describe Gitbar::Commands::Repo do
     it 'updates the branch and the path' do
       run_cli('repo', 'set', 'a/b', '--branch', 'develop', '--path', '~/ab')
       expect(read_settings['repositories'].first).to include('default_branch' => 'develop', 'local_path' => '~/ab')
+    end
+
+    it 'saves a relative path as an absolute one' do
+      run_cli('repo', 'set', 'a/b', '--path', '../ab')
+      expect(File.expand_path(read_settings['repositories'].first['local_path'])).to eq(File.expand_path('../ab'))
+      expect(read_settings['repositories'].first['local_path']).to start_with('~/').or start_with('/')
     end
 
     it 'needs something to change' do

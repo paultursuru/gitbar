@@ -52,7 +52,7 @@ module Gitbar
           branch ||= info.dig('defaultBranchRef', 'name')
         end
 
-        settings.add_repository(name: name, default_branch: branch, local_path: options[:path] || detect_local_path(name))
+        settings.add_repository(name: name, default_branch: branch, local_path: absolute_path(options[:path]) || detect_local_path(name))
         settings.save
         repository = settings.find_repository(name)
         out.puts "Added #{name} (#{branch})#{" at #{repository['local_path']}" if repository['local_path']}"
@@ -78,7 +78,7 @@ module Gitbar
         usage!('Nothing to change: give --branch and/or --path') unless options[:branch] || options[:path]
 
         settings = Settings.load
-        repository = settings.update_repository(name, default_branch: options[:branch], local_path: options[:path])
+        repository = settings.update_repository(name, default_branch: options[:branch], local_path: absolute_path(options[:path]))
         settings.save
         out.puts "Updated #{repository['name']}"
         0
@@ -94,6 +94,11 @@ module Gitbar
         JSON.parse(result.stdout)
       rescue JSON::ParserError
         raise Error, "Unexpected answer from gh for #{name}"
+      end
+
+      # xbar does not run from the user's current folder: a relative path (`--path .`) must be resolved now.
+      def absolute_path(path)
+        path && abbreviate_home(File.expand_path(path))
       end
 
       # When run inside a checkout of that repository, use its folder.
